@@ -1,0 +1,106 @@
+# Copyright (c) 2026 Spotflow s.r.o.
+# SPDX-License-Identifier: Apache-2.0
+
+menu "Hubble observability demo"
+
+config APP_DEVICE_NAME
+	string "Device name"
+	default "unprovisioned"
+	help
+	  Name the device was registered under in Hubble. Set by app/device.conf,
+	  which tools/register_device.py writes.
+
+config APP_HUBBLE_DEVICE_ID
+	string "Hubble device ID"
+	default ""
+	help
+	  Hubble's UUID for this device. Informational only: it is printed at boot
+	  so a console log can be matched to the device in Hubble Dash.
+
+config APP_HUBBLE_DEVICE_KEY
+	string "Hubble device key (base64)"
+	default ""
+	help
+	  The device's master key exactly as Hubble returned it at registration,
+	  base64-encoded. Set by app/device.conf. An empty key fails the build.
+
+config APP_PAYLOAD_PERIOD_S
+	int "Seconds between payload updates"
+	default 120
+	range 90 3600
+	help
+	  Every update spends one value of Hubble's 10-bit sequence counter, and
+	  there are 1024 per EID period (24 h). 86400 / 1024 is about 84 s, so
+	  anything at or above 90 s cannot exhaust the counter within a period.
+	  Between updates the same encrypted payload is re-advertised.
+
+config APP_ADV_INTERVAL_MS
+	int "Advertising interval in milliseconds"
+	default 250
+	range 100 9300
+	help
+	  How often the current payload is broadcast. Shorter gives a passing
+	  gateway more chances to hear the device, at the cost of radio energy.
+	  Phones scan in short bursts, especially in the background, so a
+	  passer-by in range for a few seconds may sample only a fraction of
+	  them. Hubble's samples use 1000-2000 ms, which assumes a battery and
+	  a dense network; this demo runs from USB and wants every detection.
+	  The upper limit keeps the 10% wider maximum interval within what
+	  Bluetooth allows (10.24 s).
+
+config APP_TX_POWER_DBM
+	int "Radio TX power in dBm"
+	default 8
+	range -20 8
+	help
+	  Applied through TI's link-layer API after Bluetooth is enabled.
+	  +8 dBm is the top of the CC23x0 power table, 8 dB above the
+	  controller's 0 dBm default.
+
+config APP_LOG_RELAY_BROADCASTS
+	int "Broadcasts of each relayed error or warning"
+	default 72
+	range 1 1000
+	help
+	  How many payloads each queued error or warning occupies before it
+	  retires. Crowdsourced delivery was measured at about one payload an
+	  hour, so a payload on air for CONFIG_APP_PAYLOAD_PERIOD_S is heard with
+	  a chance of about 1 in 30. 72 broadcasts of 120 s each give a line
+	  about a 90% chance of reaching Spotflow.
+
+config APP_DEMO_FAULTS
+	bool "Simulated sensor faults for the demo"
+	default y
+	help
+	  Logs a random error or warning from a simulated sensor subsystem now
+	  and then (src/demo_faults.c), and on button 2, so that log delivery
+	  has something to show. The board carries no sensor.
+
+config APP_DEMO_FAULT_PERIOD_MIN
+	int "Mean minutes between simulated faults"
+	depends on APP_DEMO_FAULTS
+	default 240
+	range 1 10080
+	help
+	  Each interval is drawn between half and one and a half of this. The
+	  crowdsourced network delivers about five relayed lines a day, so
+	  faults much more often than every few hours queue up faster than
+	  they can be heard.
+
+config APP_FW_BUILD_ID
+	int "Firmware build identifier"
+	default 7
+	range 0 255
+	help
+	  Carried in every heartbeat and crash report so the bridge can pick the
+	  matching ELF for symbolication. Bump it whenever a flashed image changes:
+	  tools/flash.sh archives each build's ELF under this number and refuses
+	  to overwrite an archived ELF with a different image.
+
+endmenu
+
+source "Kconfig.zephyr"
+
+module = APP
+module-str = APP
+source "subsys/logging/Kconfig.template.log_config"

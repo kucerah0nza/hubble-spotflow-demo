@@ -1,0 +1,4 @@
+# This repository is also a Zephyr module, only to hook the build: see CMakeLists.txt.
+name: hubble_demo
+build:
+  cmake: zephyr

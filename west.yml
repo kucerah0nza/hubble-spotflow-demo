@@ -1,0 +1,37 @@
+# West manifest for the Hubble Network observability demo on the TI LP-EM-CC2340R53.
+# This repository is the manifest repository; the workspace is its parent directory.
+#
+# Both pins are deliberate:
+#
+#   zephyr    TI's SimpleLink downstream is the only Zephyr with a Bluetooth LE controller
+#             for cc23x0 (drivers/bluetooth/hci/hci_ti.c). Upstream Zephyr has none, and
+#             TI's own v4.4.0-ti-10.10.00 drops it for this board. v3.7.0-ti-9.10.04 is the
+#             tag already proven on this hardware in earlier CC2340 work.
+#
+#   hubble    Hubble Device SDK v3.1.0, the current release. Hubble CI-tests the SDK against
+#             Zephyr 3.7 LTS, and v3.1.0 has the DEVICE_UPTIME counter source this demo uses.
+#
+# The name-allowlist keeps the workspace to what a BLE-only build needs. mbedtls is the
+# Hubble SDK's AES-CTR/CMAC backend.
+
+manifest:
+  projects:
+    - name: zephyr
+      url: https://github.com/TexasInstruments/simplelink-zephyr
+      revision: v3.7.0-ti-9.10.04
+      clone-depth: 1
+      import:
+        name-allowlist:
+          - cmsis
+          - mbedtls
+          - simplelink-hal_ti
+          - tinycrypt
+
+    - name: hubblenetwork-sdk
+      url: https://github.com/HubbleNetwork/hubble-device-sdk
+      revision: v3.1.0
+      clone-depth: 1
+      path: modules/lib/hubblenetwork-sdk
+
+  self:
+    path: hubble_demo

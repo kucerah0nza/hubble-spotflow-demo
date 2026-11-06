@@ -1,0 +1,19 @@
+# Device identity and key, written by tools/register_device.py. Never commit these.
+/app/device.conf
+/devices/
+.env
+*.key
+
+# Build output and Python
+/build/
+__pycache__/
+*.pyc
+
+# Local measurement logs
+/logs/
+
+# ELF of every flashed build, for symbolication (tools/flash.sh)
+/firmware/
+
+# macOS
+.DS_Store

@@ -1,0 +1,43 @@
+/*
+ * Flash layout on the LP-EM-CC2340R53.
+ *
+ * The board's default layout reserves 40 KiB for MCUboot and two OTA slots. This
+ * demo does no OTA, so that space goes to the application, with a small storage
+ * partition at the top for state that must survive a power cycle (sequence and
+ * EID counters, crash records).
+ *
+ *   0x00000 .. 0x7b800   application   494 KiB  (capped by CONFIG_FLASH_LOAD_SIZE)
+ *   0x7b800 .. 0x7c000   restore marker  2 KiB
+ *   0x7c000 .. 0x80000   storage        16 KiB
+ *
+ * Flashing erases the whole chip. tools/flash.sh reads the storage partition first and
+ * programs it back along with the new image, plus a marker that tells the firmware its
+ * storage was restored from a backup (see src/store.c).
+ *
+ * Boundaries are 2 KiB-aligned, as the CC23x0 flash sector size requires.
+ */
+
+/delete-node/ &boot_partition;
+/delete-node/ &slot0_partition;
+/delete-node/ &slot1_partition;
+/delete-node/ &storage_partition;
+
+&flash0 {
+	partitions {
+		/* The board's chosen code-partition refers to this label. */
+		slot0_partition: partition@0 {
+			label = "image-0";
+			reg = <0x00000000 0x0007b800>;
+		};
+
+		restore_marker_partition: partition@7b800 {
+			label = "restore-marker";
+			reg = <0x0007b800 0x00000800>;
+		};
+
+		storage_partition: partition@7c000 {
+			label = "storage";
+			reg = <0x0007c000 0x00004000>;
+		};
+	};
+};
