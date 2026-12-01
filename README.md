@@ -42,7 +42,6 @@ tools/
   flash.sh            flash through the XDS110 with TI DSLite, keeping the storage
   cc2340r53_xds110.ccxml  DSLite target configuration for flash.sh
   build_id.py         patch or read an image's Spotflow build ID
-  spotflow_symbols.py upload a build's ELF to Spotflow as a symbol file
   bridge.py           Hubble -> Spotflow: logs, metrics, coredumps; optional gateway
   spotflow.py         Spotflow ingestion: CBOR messages and MQTT, as the device SDK sends
   deploy_bridge.sh    install the bridge as a systemd service on an always-on host
@@ -64,9 +63,7 @@ west.yml        pins TI's simplelink-zephyr and the Hubble Device SDK
   `pip install lief && pip install --no-deps ti-simplelink-crc-tool`
 - **TI UniFlash** for flashing (provides DSLite).
 - A **Hubble** organization ID and API token.
-- For the bridge, a **Spotflow** workspace: its ID, a device ingest key, and a workspace
-  API key with the Firmwares and Symbol files write scopes (for the symbol upload
-  `flash.sh` runs; `NO_SYMBOLS=1` skips it).
+- For the bridge, a **Spotflow** workspace and its device ingest key.
 
 ## Set up
 
@@ -89,8 +86,6 @@ gitignored:
 HUBBLE_ORG_ID=...
 HUBBLE_API_TOKEN=...
 SPOTFLOW_INGEST_KEY=sf_ikv1_...    # for tools/bridge.py
-SPOTFLOW_API_KEY=sf_wkv1_...       # for tools/spotflow_symbols.py
-SPOTFLOW_WORKSPACE_ID=...
 BRIDGE_HOST=admin@...              # optional: tools/flash.sh copies ELFs to the bridge host
 BRIDGE_LOCATION=lat,lon            # optional: where bridge.py --gateway reports itself
 ```
@@ -146,8 +141,8 @@ Hubble device name.
 
 To symbolicate a crash, Spotflow needs the image's ELF as a symbol file. It matches the
 file to the coredump by the build ID that `tools/build_id.py` patches into every image.
-`tools/flash.sh` uploads the ELF before flashing (`tools/spotflow_symbols.py <n>` does it
-by hand, under firmware "Hubble observability demo", version `build-<n>`). Spotflow then
+Upload `firmware/build-<n>/zephyr.elf` to Spotflow before the image can crash (see
+[Firmware Management](https://docs.spotflow.io/fundamentals/firmware-management)). Spotflow then
 analyses each coredump as it arrives: a stack trace from the PC and LR, plus an AI
 summary. That summary has no memory to look at, only the code, so it can guess wrong
 about the cause: for the button 1 fault it blames a NULL pointer. `--dry-run` decodes
@@ -158,7 +153,7 @@ and prints without publishing.
 A log line costs a whole 13-byte payload, and the crowdsourced network delivers about
 one payload an hour, so the device sends only its errors and warnings, and sends no
 text. It sends Spotflow **compact logs**: where the format string sits in the ELF, plus
-the raw arguments. Spotflow formats the line from the ELF that `tools/flash.sh` uploads,
+the raw arguments. Spotflow formats the line from the ELF uploaded for the build,
 picked by the build ID the bridge sends at the start of each session.
 
 | Log | From | In Spotflow as |

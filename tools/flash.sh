@@ -24,7 +24,6 @@
 #   tools/flash.sh [build-dir]            # default: build/obs
 #   DSLITE=/path/to/dslite.sh tools/flash.sh
 #   CCXML=/path/to/target.ccxml tools/flash.sh
-#   NO_SYMBOLS=1 tools/flash.sh           # skip the symbol file upload to Spotflow
 
 set -euo pipefail
 
@@ -107,13 +106,6 @@ mkdir -p "$ARCHIVE"
 cp "$ELF" "$ARCHIVE/zephyr.elf"
 echo "$BUILD_ID" >"$ARCHIVE/build_id"
 echo "Build $FW_BUILD, build ID $BUILD_ID, ELF archived in firmware/build-$FW_BUILD"
-
-# Spotflow runs its GDB analysis when a coredump arrives, so the symbol file has to be there
-# before the new image can crash. Not being able to upload is no reason not to flash.
-if [[ -z "${NO_SYMBOLS:-}" ]]; then
-	"$PYTHON" "$HERE/spotflow_symbols.py" "$FW_BUILD" ||
-		echo "warning: symbols not in Spotflow; retry with tools/spotflow_symbols.py $FW_BUILD" >&2
-fi
 
 # The bridge on the always-on host (BRIDGE_HOST, environment or .env) needs the ELF too:
 # without it a crash is published unsymbolicated and without a coredump.
